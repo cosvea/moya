@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>모야</title>
+<meta name="description" content="모야는 안 쓰는 물건을 사진만 찍어 보내면 가격을 정해 사 가고, 문앞에서 수거해 가는 중고쇼핑몰이에요.">
+<meta name="theme-color" content="#ffd91a">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#fff;--ink:#2b2210;--dim:#6b6148;--line:#ebe2c6;--soft:#fff7d6;--sun:#ffd91a;--link:#8a6200;--hit:#f2b600;--tag:#ffd91a;--red:#bf2338}
+*{box-sizing:border-box;min-width:0}
+body{color-scheme:light;margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans KR','Apple SD Gothic Neo',sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,.won{font-family:'Do Hyeon','IBM Plex Sans KR',sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:26px}h3{font-size:21px}p{margin:0}
+.in{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:10px;padding:8px 16px;background:var(--soft);font-weight:500}
+button.go{background:var(--sun);color:var(--ink);font-weight:700}button.no{background:none;color:var(--red)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #2b2210;outline-offset:2px}
+input:not([type=radio],[type=checkbox],[type=file]),textarea,select{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.dim{color:var(--dim);font-size:14px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--sun);color:var(--ink)}
+header .in{display:flex;align-items:center;gap:20px;padding-block:12px}
+.logo{font:400 28px/1 'Do Hyeon',sans-serif;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:8px;min-height:44px}
+.me{color:var(--ink);font-weight:700;min-height:44px;display:flex;align-items:center;flex:none;max-width:40%}@media(max-width:700px){.me{margin-left:auto}}nav{display:flex;gap:4px;margin-left:auto}
+nav a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:500;display:flex;gap:6px;align-items:center;justify-content:center}
+nav a[aria-current]{background:#fff;font-weight:700}
+nav b{background:var(--ink);color:#fff;border-radius:20px;font-size:13px;padding:0 7px;line-height:20px}
+@media(max-width:700px){nav{position:fixed;z-index:5;inset:auto 0 0;background:var(--sun);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));gap:2px}nav a{flex:1;padding:10px 2px;font-size:15px}body{padding-bottom:64px}}
+</style>
+<header><div class="in">
+<a class="logo" href="#home" aria-label="모야 홈"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 218 110" width="75" height="38" aria-hidden="true"><g fill="none" stroke="#2b2210" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="11" width="76" height="46" rx="5" fill="#fff"/><path d="M50 78v20M9 99h82"/><g fill="#2b2210" stroke="none"><ellipse cx="44" cy="33" rx="5" ry="7"/><ellipse cx="65" cy="33" rx="5" ry="7"/></g><circle cx="136" cy="55" r="25" fill="#fff"/><path d="M182 9v92M182 41h25M182 68h25"/></g></svg></a>
+<nav aria-label="메뉴"><a href="#home">홈</a><a href="#sell">상품 올리기</a><a href="#my">내 상품 <b id="mbadge" hidden></b></a><a href="#admin" id="navAdmin" hidden>관리자 <b id="badge" hidden></b></a></nav><a class="me" id="me" href="#join">회원가입</a>
+</div></header>
+<style>#bell{background:#fff;border-bottom:3px solid var(--sun)}#bell .in{display:flex;align-items:center;gap:12px;padding-block:8px}#bell p{flex:1;font-weight:700;line-height:1.4}#bell button{background:var(--sun);font-weight:700;flex:none}</style>
+<div id="bell" role="status" hidden><div class="in"><p id="bellT"></p><button id="bellB">확인하기</button></div></div>
+
+<main>
+<style>
+.top{background:var(--sun);padding-block:14px 26px}
+.top p{margin-top:8px;color:#564710}
+.up{margin-top:14px;background:var(--ink);color:#fff;font:400 21px/1 'Do Hyeon',sans-serif;padding:12px 24px 10px}.find{display:flex;gap:10px;margin-top:18px}
+.find input{color:#2b2210!important;background:#fff!important;border-color:#fff!important}.find select{width:auto;color:#2b2210;background:#fff;border-color:#fff}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-block:16px}
+.cats button{flex:none;border-radius:30px}.cats [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:26px 18px;padding-bottom:40px}
+@media(max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}}
+.card{all:unset;cursor:pointer;display:block;box-sizing:border-box}.card:focus-visible{outline:3px solid var(--link);outline-offset:4px;border-radius:14px}
+.pic{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--soft)}
+.pic svg,.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.won{display:inline-block;background:var(--tag);color:#2b2210;font-size:22px;padding:6px 14px 5px 22px;clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%)}
+.pic .won{position:absolute;right:0;bottom:12px}
+.card h3{font:500 16px/1.4 'IBM Plex Sans KR',sans-serif;margin-top:10px}
+.held .pic svg,.held .pic img{opacity:.45}.state{position:absolute;left:10px;top:10px;background:#2b2210;color:#fff;border-radius:8px;padding:3px 9px;font-size:14px}
+.empty{padding:50px 16px;text-align:center;background:var(--soft);border-radius:14px;margin-bottom:40px}.empty button{margin-top:14px}
+</style>
+<section id="v-home">
+<div class="top"><div class="in"><h1>오늘 올라온 중고 상품</h1><p>안 쓰는 물건이 있다면 사진만 찍어 보내주세요.</p><button data-go="sell" class="up">상품 올리기</button>
+<div class="find"><input id="q" type="search" placeholder="상품 이름 검색" aria-label="상품 검색"><select id="sort" aria-label="정렬"><option value="new">최신순</option><option value="low">낮은 가격순</option><option value="high">높은 가격순</option></select></div></div></div>
+<div class="in"><div class="cats" id="cats"></div><p class="empty" id="load">상품을 불러오고 있어요</p><div class="grid" id="grid"></div><div class="empty" id="none" hidden><h3>아직 올라온 상품이 없어요</h3><button class="go" data-go="sell">상품 올리기</button></div></div>
+</section>
+
+<style>
+.page{padding-block:32px 48px}.narrow{max-width:760px}
+.guide{background:var(--sun);border-radius:18px;padding:24px;margin:22px 0 30px}
+.guide h2+*{margin-top:14px}.guide h3{margin:24px 0 8px}
+.guide ol{padding-left:22px;margin-bottom:0}.guide li{margin-block:6px}
+.fees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fees div{background:#fff;color:#2b2210;border-radius:12px;padding:14px 8px;text-align:center}.fees strong{display:block;font:400 clamp(21px,5vw,28px)/1.2 'Do Hyeon',sans-serif}
+.guide small{display:block;margin-top:8px;font-size:14px;color:#564710}
+form{display:grid;gap:22px}.f>label,.f>span,legend{display:block;font-weight:700;margin-bottom:7px}
+fieldset{border:0;padding:0;margin:0}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:22px 16px}
+.w{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.w label{border:1.5px solid var(--line);border-radius:12px;padding:12px 6px;text-align:center;cursor:pointer;position:relative}
+.w input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.w label:has(:checked){border-color:var(--hit);background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--hit)}.w label:has(:focus-visible){outline:3px solid var(--ink)}
+.w2{grid-template-columns:repeat(2,minmax(0,1fr))}.w strong{display:block}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.chips button{font-size:14px;padding:6px 12px}
+.shots{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.shots div{position:relative;width:92px;height:92px}.shots img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.shots button{position:absolute;right:0;top:0;width:44px;padding:0;background:#2b2210;color:#fff}
+.ok{display:flex;gap:12px;align-items:flex-start;cursor:pointer}.ok input{width:24px;height:24px;flex:none;accent-color:#f2b600}
+input[type=file]{width:100%;padding:12px;border:1.5px dashed var(--line);border-radius:10px}input::file-selector-button{font:inherit;min-height:40px;border:0;border-radius:8px;background:#ffd91a;color:#2b2210;padding:6px 14px;margin-right:10px}
+</style>
+<style>
+.steps{display:flex;gap:8px;list-style:none;padding:0;margin:16px 0 0}.steps li{flex:1;border-top:5px solid var(--line);padding-top:7px;font-size:15px;color:var(--dim)}.steps .hit{border-color:var(--hit);color:var(--ink);font-weight:700}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 18px;border-radius:10px;background:var(--soft);font-weight:700;cursor:pointer;overflow:hidden}.btn.go{background:var(--sun)}.btn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0}.btn:has(:focus-visible){outline:3px solid var(--link);outline-offset:2px}
+.cam{background:var(--sun);border-radius:18px;padding:18px;margin-top:20px}.cam h2{margin-bottom:4px}.cam p{color:#564710}
+.view{position:relative;aspect-ratio:1;max-height:52vh;margin:14px auto;border-radius:12px;overflow:hidden;background:#fff}.view svg,.view img{width:100%;height:100%;object-fit:contain;display:block}
+.view::after{content:'';position:absolute;inset:14px;pointer-events:none;--c:#2b2210;background:linear-gradient(var(--c) 0 0) 0 0/30px 4px,linear-gradient(var(--c) 0 0) 0 0/4px 30px,linear-gradient(var(--c) 0 0) 100% 0/30px 4px,linear-gradient(var(--c) 0 0) 100% 0/4px 30px,linear-gradient(var(--c) 0 0) 0 100%/30px 4px,linear-gradient(var(--c) 0 0) 0 100%/4px 30px,linear-gradient(var(--c) 0 0) 100% 100%/30px 4px,linear-gradient(var(--c) 0 0) 100% 100%/4px 30px;background-repeat:no-repeat}
+.cam .do{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cam .btn:not(.go),.cam .do>button:not(.go){background:#fff}.cam .btn.go,.cam .do .go{background:var(--ink);color:#fff;min-height:48px}
+.strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:16px}.strip button{padding:0;aspect-ratio:1;min-height:0;border-radius:8px;overflow:hidden;background:#fff;font-size:13px;line-height:1.2;border:2px solid transparent}.strip [aria-current]{border-color:var(--ink);font-weight:700}.strip img{width:100%;height:100%;object-fit:cover;display:block}
+.wait{text-align:center}.big{width:min(240px,60vw);margin:24px auto 18px}
+</style>
+<section id="v-sell" hidden><div class="in narrow page">
+<h1 id="sellT">상품 올리기</h1>
+<ol class="steps" id="steps"><li>상품 정보</li><li>사진 찍기</li><li>승인 대기</li></ol>
+<div id="s1">
+<div class="guide"><h2>판매는 이렇게 진행돼요</h2>
+<ol><li>상품 설명과 무게를 적고, 사진을 순서대로 찍어 보내요.</li><li>운영자가 <b>10시간 이내에</b> 가격을 정해 알려드려요.</li><li>금액을 받아들이면 상품을 내놓을 장소를 적고, 수거비용 내는 방법을 골라요.</li><li>상품값은 <b>팔리지 않아도</b> 바로 계좌로 보내드려요.</li></ol>
+<h3>무게별 수거비용</h3><div class="fees" id="fees"></div><small>1kg~2kg 상품은 ‘2kg~5kg’를 골라주세요. 10kg가 넘는 상품은 올릴 수 없어요.</small>
+<h3>수거 위치</h3><p>하늘아파트 101호 문앞, 하늘아파트 경비실처럼 원하는 곳을 정할 수 있어요.</p></div>
+<form id="sf" novalidate>
+<div class="two"><div class="f"><label for="name">상품 이름</label><input id="name" maxlength="40" placeholder="예: 원목 의자"></div>
+<div class="f"><label for="cat">종류</label><select id="cat"></select></div></div>
+<div class="f"><label for="desc">상품 설명</label><textarea id="desc" rows="4" maxlength="600" placeholder="사용 기간, 흠집이나 고장 여부를 적어주세요"></textarea></div>
+<fieldset><legend>상품 무게</legend><div class="w" id="weights"></div></fieldset>
+<p id="err" role="alert" class="bad" hidden></p>
+<button class="go">다음: 사진 찍기</button></form></div>
+<div id="s2" hidden><div class="cam"><h2 id="angT"></h2><p id="angP"></p><div class="view" id="view"></div>
+<div class="do" id="take"><label class="btn go">사진 찍기<input type="file" id="shot-file" accept="image/*" capture="environment"></label><label class="btn">앨범에서 고르기<input type="file" id="album-file" accept="image/*"></label></div>
+<div class="do" id="keep" hidden><button id="again">다시 찍기</button><button class="go" id="next">다음</button></div>
+<div class="strip" id="strip"></div></div>
+<p style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px"><button id="toInfo">상품 정보 고치기</button><button id="skip" hidden>건너뛰고 보내기</button></p></div>
+<div id="s3" class="wait" hidden><div class="pic big" id="sentPic"></div><h2>승인을 기다리고 있어요</h2><p id="sentT" style="margin-top:10px"></p><p style="margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center"><button class="go" data-go="my">내 상품 보기</button><button id="more">다른 상품 올리기</button></p></div>
+</div></section>
+
+<style>
+.rows{display:grid;gap:14px;margin-top:20px}
+.row{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;border:1.5px solid var(--line);border-radius:14px;padding:14px;align-items:start}
+.row .pic{border-radius:10px}.row h3{margin-bottom:4px}
+.st{display:inline-block;border-radius:7px;padding:2px 9px;font-size:14px;font-weight:700;background:var(--soft);margin-bottom:6px}.st.on{background:var(--tag)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;margin:10px 0 0;font-size:15px}dt{color:var(--dim)}dd{margin:0}
+.due{font-weight:700;font-size:15px;margin-top:6px;color:var(--link)}.due.late{color:var(--red)}.sum{flex:1 1 100%;background:var(--soft);border-radius:10px;padding:10px 14px}.act{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1.5px solid var(--line);padding-top:12px}
+.price{display:flex;align-items:center;gap:8px;flex:1 1 230px}.price input{font:400 24px/1 'Do Hyeon',sans-serif!important;text-align:right}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin-top:18px}.tabs button{flex:none}.tabs [aria-pressed=true]{background:var(--sun);font-weight:700}
+.bad{color:var(--red);font-weight:700}.prog{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 0}.prog i{height:6px;border-radius:3px;background:var(--line)}.prog .hit{background:var(--hit)}.row .act:empty{display:none}.note{background:var(--soft);border-radius:12px;padding:12px 16px;margin-top:16px;font-size:15px}
+</style>
+<section id="v-join" hidden><div class="in narrow page"><h1 id="joinT">회원가입</h1><p id="joinP" style="margin:10px 0 26px"></p>
+<form id="lf" novalidate hidden><div class="f"><label for="lmail">이메일</label><input id="lmail" type="email" autocomplete="email" maxlength="80"></div><div class="f"><label for="lpw">비밀번호</label><input id="lpw" type="password" autocomplete="current-password" maxlength="100"></div><p id="lerr" role="alert" class="bad" hidden></p><button class="go">로그인</button><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" id="toJoin">회원가입</button><button type="button" id="forgot">비밀번호를 잊었어요</button></div></form>
+<form id="jf" novalidate>
+<div class="two" id="auth"><div class="f"><label for="jmail">이메일</label><input id="jmail" type="email" autocomplete="email" maxlength="80"></div><div class="f"><label for="jpw">비밀번호 (8자 이상)</label><input id="jpw" type="password" autocomplete="new-password" maxlength="100"></div></div>
+<div class="two"><div class="f"><label for="jname">이름</label><input id="jname" maxlength="20" autocomplete="name"></div><div class="f"><label for="jtel">연락처</label><input id="jtel" type="tel" maxlength="20" autocomplete="tel" placeholder="010-0000-0000"></div></div>
+<fieldset><legend>정산받을 계좌</legend><div class="two"><div class="f"><label for="bank">은행</label><input id="bank" maxlength="20" placeholder="예: 국민은행"></div><div class="f"><label for="account-number">계좌번호</label><input id="account-number" inputmode="numeric" maxlength="24" autocomplete="off"></div><div class="f"><label for="holder">예금주</label><input id="holder" maxlength="20"></div></div></fieldset>
+<label class="ok" id="okWrap"><input type="checkbox" id="agree"><span><a href="privacy.html" target="_blank" rel="noopener" style="color:inherit">개인정보 수집·이용</a>에 동의해요. (이름, 연락처, 계좌, 수거 주소)</span></label>
+<p id="jerr" role="alert" class="bad" hidden></p><button class="go" id="jgo">가입하기</button><button type="button" id="toLogin">이미 가입했어요</button></form>
+<div id="out" hidden style="margin-top:36px;border-top:1.5px solid var(--line);padding-top:20px"><p class="dim" id="who"></p><p style="margin-top:12px"><button id="logout">로그아웃</button></p>
+<details style="margin-top:20px"><summary class="dim" style="min-height:44px;cursor:pointer">회원 탈퇴</summary><form id="xf" novalidate style="gap:12px"><div class="f"><label for="xpw">비밀번호 확인</label><input id="xpw" type="password" autocomplete="current-password"></div><p id="xerr" role="alert" class="bad" hidden></p><button class="no">탈퇴하기</button></form></details></div></div></section>
+
+<section id="v-my" hidden><div class="in narrow page"><h1>내 상품</h1><p class="dim" style="margin-top:8px">내가 올린 상품이 어디까지 진행됐는지 볼 수 있어요.</p><div class="note" id="acct" style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center"></div><div class="rows" id="mine"></div><div id="buys"></div></div></section>
+
+<section id="v-admin" hidden><div class="in page"><h1>관리자</h1><div class="tabs" id="tabs"></div><div class="rows" id="list"></div></div></section>
+</main>
+<footer class="in dim" style="padding-block:20px 28px;border-top:1.5px solid var(--line);width:100%"><a href="privacy.html" style="color:inherit;display:inline-block;padding-block:10px">개인정보 처리방침</a></footer>
+
+<style>
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,calc(100vw - 24px));max-height:88vh;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#2b2210a0}
+.box{padding:20px;display:grid;gap:14px}.box form{gap:16px}.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.gal .pic{flex:0 0 100%;border-radius:0;aspect-ratio:4/3;scroll-snap-align:start}
+.x{position:absolute;right:10px;top:10px;z-index:2;background:#2b2210;color:#fff}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 18px;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
+</style>
+<dialog id="dlg" aria-labelledby="dName"><button class="x" id="close">닫기</button><div class="gal" id="gal"></div><div class="box"><div><h2 id="dName"></h2><p class="dim" id="dMeta" style="margin-top:4px"></p></div><div><span class="won" id="dWon" style="font-size:28px"></span></div><p id="dDesc" style="white-space:pre-wrap"></p>
+<form id="bf" novalidate><div class="two"><div class="f"><label for="bwho">이름</label><input id="bwho" maxlength="20" autocomplete="name"></div><div class="f"><label for="btel">연락처</label><input id="btel" type="tel" maxlength="20" autocomplete="tel"></div></div><p id="berr" role="alert" style="color:var(--red);font-weight:700" hidden></p><button class="go">구매 신청하기</button><p class="dim">신청하면 운영자가 연락드려요. 여기서 결제되지는 않아요.</p></form></div></dialog>
+<dialog id="adl" aria-label="제시 금액 확인"><button class="x" id="aclose">닫기</button><div class="box" style="padding-top:64px">
+<div id="a1" class="wait" style="display:grid;gap:14px"><p id="aName" style="font-weight:700"></p><h2>운영자가 제시한 금액이에요</h2><p><span class="won" id="aWon" style="font-size:40px"></span></p><p class="dim" id="aFee"></p><div class="w w2"><button id="deny">거절하기</button><button class="go" id="accept">받아들이기</button></div><p class="dim" id="denyT">거절하면 이 상품의 판매가 취소돼요.</p></div>
+<form id="a2" novalidate hidden><h2>상품을 어디에 내놓을까요?</h2>
+<div class="f"><label for="addr">주소</label><input id="addr" maxlength="80" autocomplete="street-address" placeholder="예: 하늘아파트 또는 도로명 주소"></div>
+<div class="f"><label for="unit">동·호수</label><input id="unit" maxlength="30" placeholder="예: 101동 1203호"></div>
+<div class="f"><label for="spot">내놓을 장소</label><input id="spot" maxlength="40" placeholder="예: 문앞"><div class="chips" id="spots"><button type="button">문앞</button><button type="button">경비실</button><button type="button">택배 보관함 앞</button></div></div>
+<div class="f"><label for="door-passcode">공동현관 비밀번호 (선택)</label><input id="door-passcode" maxlength="20" autocomplete="off"></div>
+<div class="f"><label for="memo">수거할 때 참고할 점 (선택)</label><input id="memo" maxlength="100" placeholder="예: 경비실에 맡겨둘게요"></div>
+<p id="err2" role="alert" class="bad" hidden></p><button class="go">다음</button></form>
+<form id="a3" novalidate hidden><h2>수거비용은 어떻게 낼까요?</h2>
+<div class="w w2"><label><input type="radio" name="fee" id="fsep" value="sep"><strong>결제하기</strong><span class="dim" id="sepT"></span></label><label id="cutL"><input type="radio" name="fee" id="fcut" value="cut"><strong>상품값에서 빼기</strong><span class="dim" id="cutT"></span></label></div>
+<div class="note" style="margin:0"><b>정산받을 계좌</b><br><span id="aBank"></span></div>
+<p class="dim">‘결제하기’를 고르면 운영자가 결제 방법을 연락드려요.</p>
+<p id="err3" role="alert" class="bad" hidden></p><button class="go" id="fin">완료하기</button><button type="button" id="back2">이전</button></form>
+<div id="a4" class="wait" style="display:grid;gap:14px" hidden><h2>곧 판매자님 계좌로 정산돼요</h2><p><span class="won" id="doneWon" style="font-size:36px"></span></p><p id="doneT"></p><button class="go" id="adone">확인</button></div>
+</div></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

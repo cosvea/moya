@@ -1,0 +1,143 @@
+rules_version = '2';
+// 모야 보안 규칙: Firebase 콘솔 → Firestore Database → 규칙 탭에 통째로 붙여넣고 "게시"를 눌러요.
+// 관리자는 admins/{내 사용자 UID} 문서를 콘솔에서 직접 만들어 지정해요. (사이트에서는 만들 수 없어요)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(me())); }
+    function reqPath(id) { return /databases/$(database)/documents/requests/$(id); }
+    function listPath(id) { return /databases/$(database)/documents/listings/$(id); }
+    function orderPath(id) { return /databases/$(database)/documents/orders/$(id); }
+    function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function jpg(v, max) { return v is string && v.size() <= max && v.matches('^data:image/jpeg;base64,.*'); }
+    function bankOk(b) {
+      return b is map && b.keys().hasOnly(['name', 'no', 'who']) && b.keys().hasAll(['name', 'no', 'who'])
+        && str(b.name, 1, 20) && str(b.no, 8, 24) && str(b.who, 1, 20);
+    }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // 관리자 명단: 본인이 관리자인지만 확인할 수 있음
+    match /admins/{uid} {
+      allow get: if signedIn() && me() == uid;
+      allow list, write: if false;
+    }
+
+    // 회원 정보(이름·연락처·계좌): 본인과 관리자만
+    match /users/{uid} {
+      allow get: if signedIn() && (me() == uid || isAdmin());
+      allow list: if false;
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'tel', 'bank', 'agreedAt'])
+        && str(request.resource.data.name, 1, 20)
+        && str(request.resource.data.tel, 9, 20)
+        && bankOk(request.resource.data.bank)
+        && request.resource.data.agreedAt is timestamp;
+      allow delete: if signedIn() && me() == uid;
+    }
+
+    // 판매 신청(주소·계좌 포함): 판매자 본인과 관리자만
+    match /requests/{id} {
+      function feeOf(w) { return (w + 1) * 1000; }
+      allow read: if signedIn() && (resource.data.uid == me() || isAdmin());
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'who', 'tel', 'name', 'cat', 'desc', 'w', 'thumb', 'status', 'at', 'picked', 'paid'])
+        && request.resource.data.uid == me()
+        && exists(/databases/$(database)/documents/users/$(me()))
+        && request.resource.data.status == 'wait'
+        && request.resource.data.at == request.time
+        && request.resource.data.picked == false
+        && request.resource.data.paid == false
+        && str(request.resource.data.who, 1, 20)
+        && str(request.resource.data.tel, 9, 20)
+        && str(request.resource.data.name, 1, 40)
+        && str(request.resource.data.cat, 1, 20)
+        && str(request.resource.data.desc, 1, 600)
+        && request.resource.data.w in [0, 1, 2]
+        && jpg(request.resource.data.thumb, 80000);
+
+      allow update: if isAdmin();
+
+      // 판매자가 제시 금액을 거절
+      allow update: if signedIn() && resource.data.uid == me()
+        && resource.data.status == 'offer'
+        && request.resource.data.status == 'dec'
+        && changed().hasOnly(['status']);
+
+      // 판매자가 제시 금액을 받아들임 (금액은 바꿀 수 없음)
+      allow update: if signedIn() && resource.data.uid == me()
+        && resource.data.status == 'offer'
+        && request.resource.data.status == 'live'
+        && changed().hasOnly(['status', 'addr', 'unit', 'spot', 'door', 'memo', 'fee', 'bank', 'done'])
+        && request.resource.data.done == request.time
+        && str(request.resource.data.addr, 1, 80)
+        && str(request.resource.data.unit, 1, 30)
+        && str(request.resource.data.spot, 1, 40)
+        && str(request.resource.data.door, 0, 20)
+        && str(request.resource.data.memo, 0, 100)
+        && bankOk(request.resource.data.bank)
+        && (request.resource.data.fee == 'sep'
+            || (request.resource.data.fee == 'cut' && resource.data.buy > feeOf(resource.data.w)))
+        && getAfter(listPath(id)).data.status == 'on';
+
+      allow delete: if isAdmin();
+
+      // 상품 사진: 판매 중인 상품만 모두에게 공개
+      match /photos/{n} {
+        allow read: if (exists(listPath(id)) && get(listPath(id)).data.status in ['on', 'held'])
+          || (signedIn() && (get(reqPath(id)).data.uid == me() || isAdmin()));
+        allow create: if signedIn() && n in ['0', '1', '2', '3', '4', '5']
+          && !exists(reqPath(id))
+          && getAfter(reqPath(id)).data.uid == me()
+          && request.resource.data.keys().hasOnly(['data', 'ang'])
+          && jpg(request.resource.data.data, 400000)
+          && str(request.resource.data.ang, 1, 20);
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // 메인화면 상품: 연락처·주소는 들어가지 않음
+    match /listings/{id} {
+      allow read: if resource.data.status in ['on', 'held'];
+      allow read: if isAdmin();
+      allow create, update, delete: if isAdmin();
+
+      // 판매자가 금액을 받아들이면 공개
+      allow update: if signedIn()
+        && resource.data.status == 'off' && request.resource.data.status == 'on'
+        && changed().hasOnly(['status', 'okAt'])
+        && request.resource.data.okAt == request.time
+        && get(reqPath(id)).data.uid == me()
+        && get(reqPath(id)).data.status == 'offer'
+        && getAfter(reqPath(id)).data.status == 'live';
+
+      // 구매 신청하면 예약 중
+      allow update: if signedIn()
+        && resource.data.status == 'on' && request.resource.data.status == 'held'
+        && changed().hasOnly(['status'])
+        && !exists(orderPath(id))
+        && getAfter(orderPath(id)).data.uid == me();
+    }
+
+    // 구매 신청: 구매자 본인과 관리자만
+    match /orders/{id} {
+      allow read: if signedIn() && (resource.data.uid == me() || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'who', 'tel', 'title', 'price', 'state', 'at'])
+        && request.resource.data.uid == me()
+        && str(request.resource.data.who, 1, 20)
+        && str(request.resource.data.tel, 9, 20)
+        && request.resource.data.state == 'new'
+        && request.resource.data.at == request.time
+        && get(listPath(id)).data.status == 'on'
+        && getAfter(listPath(id)).data.status == 'held'
+        && request.resource.data.title == get(listPath(id)).data.name
+        && request.resource.data.price == get(listPath(id)).data.price;
+      allow update, delete: if isAdmin();
+    }
+  }
+}
