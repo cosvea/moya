@@ -8,6 +8,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="모야">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style>
@@ -120,7 +121,7 @@ input[type=file]{width:100%;padding:12px;border:1.5px dashed var(--line);border-
 <div class="do" id="keep" hidden><button id="again">다시 찍기</button><button class="go" id="next">다음</button></div>
 <div class="strip" id="strip"></div></div>
 <p style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px"><button id="toInfo">상품 정보 고치기</button><button id="skip" hidden>건너뛰고 보내기</button></p></div>
-<div id="s3" class="wait" hidden><div class="pic big" id="sentPic"></div><h2>승인을 기다리고 있어요</h2><p id="sentT" style="margin-top:10px"></p><p style="margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center"><button class="go" data-go="my">내 상품 보기</button><button id="more">다른 상품 올리기</button></p></div>
+<div id="s3" class="wait" hidden><div class="pic big" id="sentPic"></div><h2>승인을 기다리고 있어요</h2><p id="sentT" style="margin-top:10px"></p><div data-bell style="text-align:left"></div><p style="margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center"><button class="go" data-go="my">내 상품 보기</button><button id="more">다른 상품 올리기</button></p></div>
 </div></section>
 
 <style>
@@ -131,7 +132,7 @@ input[type=file]{width:100%;padding:12px;border:1.5px dashed var(--line);border-
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;margin:10px 0 0;font-size:15px}dt{color:var(--dim)}dd{margin:0}
 .due{font-weight:700;font-size:15px;margin-top:6px;color:var(--link)}.due.late{color:var(--red)}.sum{flex:1 1 100%;background:var(--soft);border-radius:10px;padding:10px 14px}.act{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1.5px solid var(--line);padding-top:12px}
 .price{display:flex;align-items:center;gap:8px;flex:1 1 230px}.price input{font:400 24px/1 'Do Hyeon',sans-serif!important;text-align:right}
-.tabs{display:flex;gap:8px;overflow-x:auto;margin-top:18px}.tabs button{flex:none}.tabs [aria-pressed=true]{background:var(--sun);font-weight:700}
+.bellbox{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.bellbox>div{flex:1 1 230px}.bellbox ol{margin:6px 0 0;padding-left:20px}.bellbox button:not(.go){background:var(--bg)}.tabs{display:flex;gap:8px;overflow-x:auto;margin-top:18px}.tabs button{flex:none}.tabs [aria-pressed=true]{background:var(--sun);font-weight:700}
 .bad{color:var(--red);font-weight:700}.prog{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 0}.prog i{height:6px;border-radius:3px;background:var(--line)}.prog .hit{background:var(--hit)}.row .act:empty{display:none}.note{background:var(--soft);border-radius:12px;padding:12px 16px;margin-top:16px;font-size:15px}
 </style>
 <section id="v-join" hidden><div class="in narrow page"><h1 id="joinT">회원가입</h1><p id="joinP" style="margin:10px 0 26px"></p>
@@ -142,12 +143,12 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;margin:10p
 <fieldset><legend>정산받을 계좌</legend><div class="two"><div class="f"><label for="bank">은행</label><input id="bank" maxlength="20" placeholder="예: 국민은행"></div><div class="f"><label for="account-number">계좌번호</label><input id="account-number" inputmode="numeric" maxlength="24" autocomplete="off"></div><div class="f"><label for="holder">예금주</label><input id="holder" maxlength="20"></div></div></fieldset>
 <label class="ok" id="okWrap"><input type="checkbox" id="agree"><span><a href="privacy.html" target="_blank" rel="noopener" style="color:inherit">개인정보 수집·이용</a>에 동의해요. (이름, 연락처, 계좌, 수거 주소)</span></label>
 <p id="jerr" role="alert" class="bad" hidden></p><button class="go" id="jgo">가입하기</button><button type="button" id="toLogin">이미 가입했어요</button></form>
-<div id="out" hidden style="margin-top:36px;border-top:1.5px solid var(--line);padding-top:20px"><p class="dim" id="who"></p><p style="margin-top:12px"><button id="logout">로그아웃</button></p>
+<div data-bell style="margin-top:28px"></div><div id="out" hidden style="margin-top:36px;border-top:1.5px solid var(--line);padding-top:20px"><p class="dim" id="who"></p><p style="margin-top:12px"><button id="logout">로그아웃</button></p>
 <details style="margin-top:20px"><summary class="dim" style="min-height:44px;cursor:pointer">회원 탈퇴</summary><form id="xf" novalidate style="gap:12px"><div class="f"><label for="xpw">비밀번호 확인</label><input id="xpw" type="password" autocomplete="current-password"></div><p id="xerr" role="alert" class="bad" hidden></p><button class="no">탈퇴하기</button></form></details></div></div></section>
 
-<section id="v-my" hidden><div class="in narrow page"><h1>내 상품</h1><p class="dim" style="margin-top:8px">내가 올린 상품이 어디까지 진행됐는지 볼 수 있어요.</p><div class="note" id="acct" style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center"></div><div class="rows" id="mine"></div><div id="buys"></div></div></section>
+<section id="v-my" hidden><div class="in narrow page"><h1>내 상품</h1><p class="dim" style="margin-top:8px">내가 올린 상품이 어디까지 진행됐는지 볼 수 있어요.</p><div class="note" id="acct" style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center"></div><div data-bell></div><div class="rows" id="mine"></div><div id="buys"></div></div></section>
 
-<section id="v-admin" hidden><div class="in page"><h1>관리자</h1><div class="tabs" id="tabs"></div><div class="rows" id="list"></div></div></section>
+<section id="v-admin" hidden><div class="in page"><h1>관리자</h1><div data-bell></div><div class="tabs" id="tabs"></div><div class="rows" id="list"></div></div></section>
 </main>
 <footer class="in dim" style="padding-block:20px 28px;border-top:1.5px solid var(--line);width:100%"><a href="privacy.html" style="color:inherit;display:inline-block;padding-block:10px">개인정보 처리방침</a></footer>
 

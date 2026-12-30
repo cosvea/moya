@@ -36,6 +36,15 @@ service cloud.firestore {
         && bankOk(request.resource.data.bank)
         && request.resource.data.agreedAt is timestamp;
       allow delete: if signedIn() && me() == uid;
+
+      // 휴대폰 알림 주소: 본인만
+      match /tokens/{t} {
+        allow read, delete: if signedIn() && me() == uid;
+        allow create, update: if signedIn() && me() == uid
+          && request.resource.data.keys().hasOnly(['token', 'at'])
+          && str(request.resource.data.token, 20, 500)
+          && request.resource.data.at == request.time;
+      }
     }
 
     // 판매 신청(주소·계좌 포함): 판매자 본인과 관리자만
@@ -65,7 +74,8 @@ service cloud.firestore {
       allow update: if signedIn() && resource.data.uid == me()
         && resource.data.status == 'offer'
         && request.resource.data.status == 'dec'
-        && changed().hasOnly(['status']);
+        && changed().hasOnly(['status', 'decAt'])
+        && request.resource.data.decAt == request.time;
 
       // 판매자가 제시 금액을 받아들임 (금액은 바꿀 수 없음)
       allow update: if signedIn() && resource.data.uid == me()

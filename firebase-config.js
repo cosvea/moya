@@ -8,3 +8,5 @@ export const firebaseConfig = {
   messagingSenderId: "353465303232",
   appId: "1:353465303232:web:33dac1c8e995425f522d25"
 };
+// 웹 푸시 공개 키 (클라우드 메시징 → 웹 푸시 인증서)
+export const vapidKey = "BK2mt5N5YSmvKSt9Gdr3Jm2bbhXfh0AgmatLYH7u9aHolHp0EV5r_CeNnmTT31R3TPLbMapnyiTf5HVM9Qc1XYE";

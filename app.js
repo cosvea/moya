@@ -5,7 +5,7 @@ const H=36e5;let raw={requests:[],listings:[],orders:[]},got1={},items=[],user=n
 // 신청 정보와 메인화면 상품을 합쳐서 화면에 쓰는 목록으로 만들기
 function merge(){const by=(a,k='id')=>Object.fromEntries(a.map(x=>[x[k],x])),l=by(raw.listings),o=by(raw.orders);
  items=raw.requests.map(x=>{const y=l[x.id];return{...x,mine:x.uid===user?.uid,price:y?.price??x.buy,buyer:o[x.id],okAt:y?.okAt,status:x.status!=='live'?x.status:!y?'live':y.status==='down'?'no':y.status}})}
-const ERR={'auth/email-already-in-use':'이미 가입한 이메일이에요. 로그인해 주세요.','auth/invalid-email':'이메일 주소를 확인해 주세요.','auth/weak-password':'비밀번호를 더 길게 만들어 주세요.','auth/invalid-credential':'이메일이나 비밀번호가 맞지 않아요.','auth/wrong-password':'비밀번호가 맞지 않아요.','auth/user-not-found':'가입하지 않은 이메일이에요.','auth/too-many-requests':'시도가 너무 많았어요. 잠시 뒤에 다시 해주세요.','auth/network-request-failed':'인터넷 연결을 확인해 주세요.','unavailable':'인터넷 연결을 확인해 주세요.','permission-denied':'그 사이에 상태가 바뀌었어요. 새로고침하고 다시 해주세요.','moya/changed':'그 사이에 상태가 바뀌었어요. 다시 확인해 주세요.','resource-exhausted':'오늘 쓸 수 있는 양을 넘었어요. 내일 다시 해주세요.'};
+const ERR={'auth/email-already-in-use':'이미 가입한 이메일이에요. 로그인해 주세요.','auth/invalid-email':'이메일 주소를 확인해 주세요.','auth/weak-password':'비밀번호를 더 길게 만들어 주세요.','auth/invalid-credential':'이메일이나 비밀번호가 맞지 않아요.','auth/wrong-password':'비밀번호가 맞지 않아요.','auth/user-not-found':'가입하지 않은 이메일이에요.','auth/too-many-requests':'시도가 너무 많았어요. 잠시 뒤에 다시 해주세요.','auth/network-request-failed':'인터넷 연결을 확인해 주세요.','unavailable':'인터넷 연결을 확인해 주세요.','permission-denied':'그 사이에 상태가 바뀌었어요. 새로고침하고 다시 해주세요.','moya/push':'알림을 켜지 못했어요. 잠시 뒤에 다시 해주세요.','messaging/permission-blocked':'알림이 차단돼 있어요. 휴대폰 설정에서 모야 알림을 허용해 주세요.','moya/changed':'그 사이에 상태가 바뀌었어요. 다시 확인해 주세요.','resource-exhausted':'오늘 쓸 수 있는 양을 넘었어요. 내일 다시 해주세요.'};
 const why=e=>{console.error(e);return ERR[e?.code]||'처리하지 못했어요. 잠시 뒤에 다시 해주세요.'};
 let busy=false;const run=async(btn,fn,bad)=>{if(busy)return false;busy=true;if(btn)btn.disabled=true;try{await fn();return true}catch(e){const t=why(e);bad?fail(bad,t):toast(t);return false}finally{busy=false;if(btn)btn.disabled=false}};
 const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3600)};
@@ -62,7 +62,30 @@ function mem(){const log=!user&&mode==='login';$('me').textContent=member?member
  $('joinT').textContent=log?'로그인':member?'내 정보':'회원가입';$('joinP').textContent=log?'가입한 이메일로 로그인해 주세요.':member?'정산받을 계좌와 연락처를 바꿀 수 있어요.':user?'이름과 계좌를 등록하면 가입이 끝나요.':after==='sell'?'상품을 올리려면 먼저 가입해 주세요. 계좌는 한 번만 등록하면 돼요.':'계좌를 미리 등록해 두면 상품값을 바로 정산받을 수 있어요.';$('jgo').textContent=member?'저장하기':'가입하기';
  $('acct').innerHTML=member?`<span style="flex:1 1 220px"><b>정산받을 계좌</b><br>${esc(bankText(member.bank))}</span><button data-go="join" style="background:var(--bg)">계좌 바꾸기</button>`:'<span style="flex:1 1 220px">가입하고 정산받을 계좌를 등록해 주세요.</span><button class="go" data-go="join">회원가입</button>'}
 function fillMe(){if(member)for(const[i,v]of[['jname',member.name],['jtel',member.tel],['bank',member.bank.name],['account-number',member.bank.no],['holder',member.bank.who]])$(i).value=v}
-function draw(){merge();mem();home();my();admin();bell();const n=items.filter(x=>['wait','held'].includes(x.status)||owed(x)).length;$('badge').textContent=n;$('badge').hidden=!n}
+// ---- 휴대폰 알림과 홈 화면 추가
+const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+const PK='moya-push',WK='moya-push-want',IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,APP=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,INAPP=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(|Line\//i.test(navigator.userAgent);
+let canPush=null,install=null,pushing=false;const swReg='serviceWorker'in navigator?navigator.serviceWorker.register('sw.js').catch(()=>null):Promise.resolve(null);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e;bells()});addEventListener('appinstalled',()=>{install=null;bells()});
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(['my','admin'].includes(e.data?.go))location.hash=e.data.go});
+const perm=()=>'Notification'in window?Notification.permission:'none',onNow=()=>!!ls.get(PK)&&perm()==='granted';
+function bells(){let h='';const add=install?'<button data-bell-act="install">홈 화면에 추가</button>':'';
+ if(member&&canPush!==null){const box=(t,b)=>`<div class="note bellbox"><div>${t}</div>${b}</div>`;
+  if(onNow())h=box('<b>이 기기에 알림이 켜져 있어요</b><br>승인, 정산 소식을 바로 보내드려요.',add+'<button data-bell-act="off">알림 끄기</button>');
+  else if(IOS&&!APP())h=box(INAPP?'<b>알림을 받으려면 Safari에서 열어주세요</b><br>오른쪽 아래나 위의 메뉴에서 ‘Safari로 열기’를 눌러요.':'<b>아이폰은 홈 화면에 추가하면 알림을 받을 수 있어요</b><ol><li>브라우저의 공유 버튼을 눌러요.</li><li>‘홈 화면에 추가’를 눌러요.</li><li>홈 화면의 모야를 열고 로그인한 뒤 알림을 켜요.</li></ol>','');
+  else if(!canPush)h=box(INAPP?'<b>알림을 받으려면 Chrome에서 열어주세요</b><br>메뉴에서 ‘다른 브라우저로 열기’를 눌러요.':'<b>이 브라우저에서는 알림을 받을 수 없어요</b><br>Chrome이나 삼성 인터넷으로 열어주세요.',add);
+  else if(perm()==='denied')h=box('<b>알림이 차단돼 있어요</b><br>휴대폰이나 브라우저 설정에서 모야의 알림을 허용한 뒤 다시 열어주세요.',add);
+  else h=box(user?.admin?'<b>새 신청이 오면 알림 받기</b><br>판매 신청, 수거, 구매 신청을 휴대폰으로 알려드려요.':'<b>승인되면 알림 받기</b><br>제시 금액과 정산 소식을 휴대폰으로 알려드려요.',`<button class="go" data-bell-act="on" ${pushing?'disabled':''}>${pushing?'켜는 중':'알림 켜기'}</button>`+add)}
+ document.querySelectorAll('[data-bell]').forEach(e=>{if(e._h!==h){e._h=h;e.innerHTML=h}})}
+async function pushOn(quiet){if(pushing)return;pushing=true;bells();try{
+ if(!quiet&&perm()!=='granted'){const p=await Notification.requestPermission();if(p!=='granted'){if(p==='denied')toast('알림이 차단됐어요. 설정에서 다시 허용할 수 있어요.');return}}
+ const reg=await swReg&&await navigator.serviceWorker.ready;if(!reg)throw{code:'moya/push'};const id=await B.pushOn(reg);ls.set(PK,id);ls.set(WK,'1');
+ if(!quiet){toast('알림을 켰어요.');reg.showNotification('알림이 켜졌어요',{body:user?.admin?'새 신청이 오면 여기로 알려드릴게요.':'승인되면 여기로 알려드릴게요.',icon:'icon-192.png',badge:'badge.png',data:{go:user?.admin?'admin':'my'}}).catch(()=>{})}
+ }catch(e){if(quiet)console.error(e);else toast(why(e))}finally{pushing=false;bells()}}
+async function pushDrop(keep){const id=ls.get(PK);if(!keep)ls.set(WK,null);if(id){ls.set(PK,null);await B.pushOff(id)}bells()}
+document.addEventListener('click',async e=>{const a=e.target.closest('[data-bell-act]')?.dataset.bellAct;if(!a)return;if(a==='on')pushOn();if(a==='off'&&await run(null,()=>pushDrop()))toast('이 기기의 알림을 껐어요.');if(a==='install'&&install){const p=install;install=null;await p.prompt();bells()}});
+B.pushOk().then(v=>{canPush=v&&perm()!=='none';bells()});
+function draw(){merge();mem();bells();home();my();admin();bell();const n=items.filter(x=>['wait','held'].includes(x.status)||owed(x)).length;$('badge').textContent=n;$('badge').hidden=!n}
 function route(){let v=['home','sell','my','admin','join'].includes(location.hash.slice(1))?location.hash.slice(1):'home';if(v==='admin'&&!user?.admin)v='home';if(v==='sell'&&!member){v='join';after='sell'}else if(v!=='join')after=null;if(v==='join'){mem();fillMe()}for(const k of['home','sell','my','admin','join'])$('v-'+k).hidden=k!==v;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));bell();scrollTo(0,0)}
 const gal=x=>$('gal').innerHTML=(Array.isArray(PC[x.id])?PC[x.id].map(p=>img(p.data,x.name+', '+p.ang)):[pic(x)]).map(h=>`<div class="pic">${h}</div>`).join('');
 function show(id){const x=raw.listings.find(y=>y.id===id);if(!x)return;open=id;gal(x);load(id,()=>{if(open===id)gal(x)});$('dName').textContent=x.name;$('dMeta').textContent=`${x.cat}, ${W[x.w][0]}`;$('dWon').textContent=won(x.price);$('dDesc').textContent=x.desc;$('berr').hidden=true;if(member&&!$('bwho').value){$('bwho').value=member.name;$('btel').value=member.tel}$('bf').hidden=x.status!=='on';if(!$('dlg').open)$('dlg').showModal()}
@@ -97,8 +120,8 @@ $('jf').addEventListener('submit',async e=>{e.preventDefault();const v=i=>$(i).v
 $('lf').addEventListener('submit',async e=>{e.preventDefault();if(await run(e.submitter,()=>B.login($('lmail').value.trim(),$('lpw').value),'lerr')){$('lpw').value='';toast('로그인했어요.');if(location.hash==='#join')location.hash='my'}});
 $('toJoin').addEventListener('click',()=>{mode='join';mem()});$('toLogin').addEventListener('click',()=>{mode='login';mem()});
 $('forgot').addEventListener('click',async e=>{const m=$('lmail').value.trim();if(!m)return fail('lerr','이메일을 먼저 적어주세요.','lmail');if(await run(e.target,()=>B.reset(m),'lerr'))toast('가입한 이메일이면 비밀번호를 바꾸는 메일이 가요.')});
-$('logout').addEventListener('click',async()=>{if(await run(null,B.logout)){for(const f of['jf','lf','a2','a3','bf','xf'])$(f).reset();location.hash='home';toast('로그아웃했어요.')}});
-$('xf').addEventListener('submit',async e=>{e.preventDefault();if(items.some(x=>x.mine&&(['wait','offer'].includes(x.status)||owed(x))))return fail('xerr','진행 중인 판매가 끝난 뒤에 탈퇴할 수 있어요.');if(!$('xpw').value)return fail('xerr','비밀번호를 적어주세요.','xpw');if(await run(e.submitter,()=>B.leave($('xpw').value),'xerr')){for(const f of['jf','xf'])$(f).reset();location.hash='home';toast('탈퇴했어요.')}});
+$('logout').addEventListener('click',async()=>{if(await run(null,async()=>{await pushDrop(true).catch(()=>{});await B.logout()})){for(const f of['jf','lf','a2','a3','bf','xf'])$(f).reset();location.hash='home';toast('로그아웃했어요.')}});
+$('xf').addEventListener('submit',async e=>{e.preventDefault();if(items.some(x=>x.mine&&(['wait','offer'].includes(x.status)||owed(x))))return fail('xerr','진행 중인 판매가 끝난 뒤에 탈퇴할 수 있어요.');if(!$('xpw').value)return fail('xerr','비밀번호를 적어주세요.','xpw');if(await run(e.submitter,()=>B.leave($('xpw').value),'xerr')){for(const f of['jf','xf'])$(f).reset();ls.set(PK,null);ls.set(WK,null);location.hash='home';toast('탈퇴했어요.')}});
 $('sf').addEventListener('input',draft);
 $('sf').addEventListener('submit',e=>{e.preventDefault();if(info1()){$('err').hidden=true;go(2)}});
 const got=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const i=ang;try{shots[i]=await shrink(f)}catch{return toast('열 수 없는 사진이에요. JPG나 PNG로 올려주세요.')}draft();shoot()};
@@ -111,7 +134,7 @@ async function send(){const miss=shots.findIndex((x,i)=>i<5&&!x);if(miss>=0){ang
  step=1;sell();if(!info1())return;$('err').hidden=true;
  const on=shots.map((_,i)=>i).filter(i=>shots[i]),d={name:$('name').value.trim(),cat:$('cat').value,desc:$('desc').value.trim(),w:+wt().value,who:member.name,tel:member.tel};step=2;sell();$('next').textContent=$('skip').textContent='보내는 중이에요';
  const ok=await run($('next'),async()=>{d.thumb=await under(shots[0],420,.66,76000);await B.submit(d,on.map(i=>({data:shots[i],ang:ANG[i][0]})))});$('skip').textContent='건너뛰고 보내기';if(!ok)return shoot();
- shots=Array(6).fill(null);ang=0;$('sf').reset();step=3;draft();$('sentPic').innerHTML=pic(d);$('sentT').textContent=`늦어도 ${when(Date.now()+10*H)}까지 승인 결과와 금액을 알려드릴게요. 이 사이트에 들어오면 위쪽에 알림이 떠요.`;sell();scrollTo(0,0)}
+ shots=Array(6).fill(null);ang=0;$('sf').reset();step=3;draft();$('sentPic').innerHTML=pic(d);$('sentT').textContent=`늦어도 ${when(Date.now()+10*H)}까지 승인 결과와 금액을 알려드릴게요.${onNow()?' 승인되면 휴대폰으로 알림을 보내드려요.':' 알림을 켜두면 휴대폰으로 바로 알려드려요.'}`;sell();scrollTo(0,0)}
 // 제시 금액 확인
 const at=()=>items.find(x=>x.id===aid);let sure=false;
 function page(n){for(const k of[1,2,3,4])$('a'+k).hidden=k!==n;$('a1').style.display=n===1?'grid':'none';$('a4').style.display=n===4?'grid':'none';$('adl').scrollTop=0}
@@ -143,6 +166,6 @@ addEventListener('hashchange',route);
 try{const d=JSON.parse(localStorage.getItem(DKEY));if(d&&d.step<3){step=d.step===2?2:1;ang=Math.min(5,Math.max(0,d.ang|0));if(Array.isArray(d.shots))shots=Array.from({length:6},(_,i)=>d.shots[i]||null);F.forEach((k,i)=>{if(d.f?.[i])$(k).value=d.f[i]});if(d.w&&$('w'+d.w))$('w'+d.w).checked=true}}catch{}
 sell();
 if(!B.ready){$('load').textContent='준비 중이에요. 곧 열려요.';mem();route();$('load').hidden=false;$('none').hidden=true}else{let first=true;B.start({
- user(u,p){const was=user?.uid;user=u;if(u?.uid!==was||p)member=p;if(was&&!u)for(const k in PC)delete PC[k];raw={requests:[],listings:raw.listings,orders:[]};if(aid&&!u&&$('adl').open)$('adl').close();draw();if(first||location.hash==='#admin'||location.hash==='#join'&&!busy){first=false;route()}},
+ user(u,p){const was=user?.uid;user=u;if(u&&u.uid!==was&&ls.get(WK)&&perm()==='granted')setTimeout(()=>pushOn(true),1500);if(u?.uid!==was||p)member=p;if(was&&!u)for(const k in PC)delete PC[k];raw={requests:[],listings:raw.listings,orders:[]};if(aid&&!u&&$('adl').open)$('adl').close();draw();if(first||location.hash==='#admin'||location.hash==='#join'&&!busy){first=false;route()}},
  data(n,d){raw[n]=d;got1[n]=1;draw()},
  error(e){toast(why(e));$('load').textContent='불러오지 못했어요. 새로고침해 주세요.'}})}
