@@ -12,7 +12,7 @@ service cloud.firestore {
     function listPath(id) { return /databases/$(database)/documents/listings/$(id); }
     function orderPath(id) { return /databases/$(database)/documents/orders/$(id); }
     function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
-    function jpg(v, max) { return v is string && v.size() <= max && v.matches('^data:image/jpeg;base64,.*'); }
+    function jpg(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
     function bankOk(b) {
       return b is map && b.keys().hasOnly(['name', 'no', 'who']) && b.keys().hasAll(['name', 'no', 'who'])
         && str(b.name, 1, 20) && str(b.no, 8, 24) && str(b.who, 1, 20);
